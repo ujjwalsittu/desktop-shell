@@ -41,7 +41,7 @@ export function buildLayout({ out, name, version, exe, exePath, stage, apps, fil
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, 'Assets'), { recursive: true });
   fs.copyFileSync(exePath, path.join(dir, exe));
-  fs.cpSync(path.join(stage, 'app'), path.join(dir, 'app'), { recursive: true, dereference: true });
+  fs.cpSync(path.join(stage, 'app'), path.join(dir, 'app'), { recursive: true, dereference: true, filter: (src) => !/\.tmp(-[^/\\]*)?$/.test(src) });
   // shell.json: the stage's, or (the website package from the installer's stage) the one build.mjs gives for this edition.
   if (shell) fs.writeFileSync(path.join(dir, 'shell.json'), JSON.stringify(shell, null, 2));
   else fs.copyFileSync(path.join(stage, 'shell.json'), path.join(dir, 'shell.json'));

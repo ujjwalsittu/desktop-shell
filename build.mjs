@@ -38,7 +38,8 @@
 //                bootstrapper silently (RUNTIME.md). The portable zip says "needs WebView2" (README.txt, the download page) and the
 //                program shows one message with the download link when it is missing (runtime_check.rs). `--webview2-fixed <dir>`
 //                and `--webview2-unchecked` from older run sheets are accepted and ignored, with a note.
-//   --strict-hosts  (NET.3) shell.json carries a Content-Security-Policy connect-src from hosts.json: pages reach only the listed hosts
+//   --open-hosts   with --store: do NOT add the strict host list (FX.1063: store builds are strict by default)
+//   --strict-hosts  (NET.3; on by default with --store) shell.json carries a Content-Security-Policy connect-src from hosts.json: pages reach only the listed hosts
 //   --portable   (0.7 D7.53) also the portable Windows zip: the program, app/, shell.json with "portable": true, the notices;
 //                unpack anywhere and run (needs the system's WebView2 since 0.14). Its data (settings, recovery copies, recent files,
 //                window places) stays in data/ beside the program. With a feed it only TELLS about a newer version (edition
@@ -80,6 +81,8 @@ import { appInstaller as msixAppInstaller } from './msix/appinstaller.mjs';
 import { buildFolder as portableFolder, checkFolder as portableCheck } from './portable/layout.mjs';
 import { buildLayout as msixLayout, checkLayout as msixCheck, identityFrom as msixIdentity } from './msix/layout.mjs';
 import { shellJson } from './shell-json.mjs';
+// FX.1058: scratch files (*.tmp, *.tmp-unused, *.tmp-check ...) never go into a package; fs.cpSync filter.
+const noScratch = (src) => !/\.tmp(-[^/\\]*)?$/.test(src);
 import { strictHeaders } from './hosts.mjs';
 import { check16k } from './android/check-16k.mjs';
 
@@ -114,7 +117,9 @@ const OUT = UPDATE_TEST ? path.join(HERE, 'out', 'update-test') : ASSET_PACK ? p
 const PORTABLE = flag('--portable');
 // NET.3 (Lucas, Discord 2026-11-12): pages may reach only the hosts in hosts.json (CSP connect-src in shell.json). Off by default: servers the
 // person types in (CivilCraft map servers) and add-ons added later from the Library are not on the list and would be refused.
-const STRICT_HOSTS = flag('--strict-hosts');
+// FX.1063 (0.16): a --store build (the Microsoft Store / website MSIX, Flatpak, Android, iOS) is strict by default; `--open-hosts` builds one without, to compare
+// against a strict one. Every other build stays open unless `--strict-hosts`. Needs a real Studio run before a release uses it (test/hosts.test.mjs only checks the policy text).
+const STRICT_HOSTS = flag('--strict-hosts') || (STORE && !flag('--open-hosts'));
 // --packed-app: the installer carries the app folder as ONE zip (app.zip) that the install hook unpacks into $INSTDIR\app, so NSIS
 // sees about 0.35 GB of app data instead of 1.5 GB (makensis on Linux crashes once its uncompressed input passes about 2 GB;
 // 0.9: 1.5 GB suite + 0.7 GB WebView2). Windows installer only; the portable zip still takes the plain folder.
@@ -527,7 +532,7 @@ function buildIos({ slug, ed, name, release, version, fileVersion, stage, tauriD
   if (!fs.existsSync(path.join(tauriDir, 'gen/apple'))) throw new Error('no src-tauri/gen/apple: run `cargo tauri ios init` once on the Mac and commit it (IPAD.md)');
   fs.mkdirSync(stage, { recursive: true });
   const app = path.join(stage, 'app');
-  if (!fs.existsSync(path.join(app, 'index.html'))) fs.cpSync(ed, app, { recursive: true, dereference: true });
+  if (!fs.existsSync(path.join(app, 'index.html'))) fs.cpSync(ed, app, { recursive: true, dereference: true, filter: noScratch });
   for (const f of ['.htaccess', 'web.config', 'INSTALL.md', 'sw.js']) fs.rmSync(path.join(app, f), { force: true });
   const manifests = fs.readdirSync(path.join(app, 'apps')).flatMap((a) => {
     const d = path.join(app, 'apps', a, 'assets/apps', a);
@@ -655,7 +660,7 @@ function buildMobile({ slug, ed, rel, name, release, version, fileVersion, stage
   fs.rmSync(packSrc, { recursive: true, force: true });
   const suiteDir = ASSET_PACK ? path.join(packSrc, 'main/assets/app') : path.join(assets, 'app');
   fs.mkdirSync(path.dirname(suiteDir), { recursive: true });
-  fs.cpSync(ed, suiteDir, { recursive: true, dereference: true });
+  fs.cpSync(ed, suiteDir, { recursive: true, dereference: true, filter: noScratch });
   for (const f of ['.htaccess', 'web.config', 'INSTALL.md', 'sw.js']) fs.rmSync(path.join(suiteDir, f), { force: true });
   const manifests = fs.readdirSync(path.join(suiteDir, 'apps')).flatMap((a) => {
     const d = path.join(suiteDir, 'apps', a, 'assets/apps', a);
@@ -751,7 +756,7 @@ for (const slug of slugs) {
   const stage = path.join(HERE, 'stage', slug);
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  fs.cpSync(ed, path.join(stage, 'app'), { recursive: true, dereference: true });
+  fs.cpSync(ed, path.join(stage, 'app'), { recursive: true, dereference: true, filter: noScratch });
   // Web-server files mean nothing inside the desktop app (the service worker is refused on the shell's origin anyway).
   for (const f of ['.htaccess', 'web.config', 'INSTALL.md', 'sw.js']) fs.rmSync(path.join(stage, 'app', f), { force: true });
   const suite = rel.format === 'cadcraft-suite';

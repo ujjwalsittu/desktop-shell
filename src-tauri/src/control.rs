@@ -415,6 +415,9 @@ pub struct Control {
     next: AtomicU64,
 }
 
+/// FX.983: what a client gets while the hub cannot answer yet (its window page is still loading, or it is busy / did not answer in time).
+const NOT_READY: &str = "Studio's hub is not listening yet (its window is still loading or busy); try again in a moment";
+
 fn rpc_err(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
@@ -442,6 +445,10 @@ fn header(req: &tiny_http::Request, name: &str) -> Option<String> {
 /// Hand one message to the hub. The `Waiting` gets the hub's progress notes (AC.24) and then its answer (None = no answer: a
 /// notification, or reply(null)).
 fn forward<R: Runtime>(app: &AppHandle<R>, msg: &Value, session: &str) -> Result<Waiting, ()> {
+    // FX.983: until the hub window's page has loaded nothing can answer: say "not ready" at once (the package waits and tries again) instead of evaluating into a half-loaded page
+    if !crate::startlog::is_loaded() {
+        return Err(());
+    }
     let ctl = app.state::<Control>();
     let id = ctl.next.fetch_add(1, Ordering::Relaxed) + 1;
     let (tx, rx) = mpsc::channel();
@@ -583,7 +590,8 @@ fn handle(forward: &dyn Fn(&Value, &str) -> Result<Waiting, ()>, run: &Running, 
     }
     let hdr: Vec<(&str, String)> = if mcp && modern.is_none() { vec![("Mcp-Session-Id", session.clone())] } else { vec![] };
     // #1985: say what happened (the hub page not loaded yet, or no answer in time); the bridge tries safe messages again by itself
-    let no_answer = || Some(rpc_err(&id, -32603, "Internal error: Studio's hub did not answer (it may still be starting); try again in a moment"));
+    // FX.983: the wording holds "hub is not listening", the phrase the connection package (tools/mcp/bridge.mjs NOT_LISTENING) waits and retries on for any request
+    let no_answer = || Some(rpc_err(&id, -32603, NOT_READY));
     let token = if mcp { stream_token(&msg, &header(&req, "Accept").unwrap_or_default()) } else { None };
     let mut req = Some(req);
     let mut stream: Option<Box<dyn std::io::Write + Send>> = None;
@@ -797,6 +805,17 @@ mod tests {
     }
     fn hdrs<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |n: &str| pairs.iter().find(|(k, _)| k.eq_ignore_ascii_case(n)).map(|(_, v)| v.to_string())
+    }
+
+    /// FX.983: while the hub cannot answer (forward fails), the client gets -32603 with the phrase the connection package retries on,
+    /// and the package's own busy test (tools/mcp/bridge.mjs studioBusy: code -32603 and /hub is not listening/) would match it.
+    #[test]
+    fn not_ready_answer_is_retryable() {
+        let e = rpc_err(&json!(7), -32603, NOT_READY);
+        assert_eq!(e["error"]["code"], -32603);
+        assert_eq!(e["id"], 7);
+        let m = e["error"]["message"].as_str().unwrap().to_lowercase();
+        assert!(m.contains("hub is not listening"), "the package retries on this phrase: {m}");
     }
 
     #[test]

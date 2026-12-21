@@ -57,7 +57,7 @@ export function buildFolder({ out, name, version, exe, from, updates }) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(from.exePath, path.join(dir, `${exe}.exe`));
-  fs.cpSync(path.join(from.stage, 'app'), path.join(dir, 'app'), { recursive: true });
+  fs.cpSync(path.join(from.stage, 'app'), path.join(dir, 'app'), { recursive: true, filter: (src) => !/\.tmp(-[^/\\]*)?$/.test(src) });
   const shell = JSON.parse(fs.readFileSync(path.join(from.stage, 'shell.json'), 'utf8'));
   delete shell.updates;
   delete shell.store;

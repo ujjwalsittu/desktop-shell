@@ -14,11 +14,12 @@ console.log('== the policy');
 const bim = connectSrc('bimcraft');
 ok(bim.startsWith("connect-src 'self' ") && /\bipc: http:\/\/ipc\.localhost\b/.test(bim) && /\bblob: data:/.test(bim), "own origin, Tauri IPC, blob: and data: are allowed", bim);
 for (const h of ['getcadcraft.com', 'earthquake.usgs.gov', 'power.larc.nasa.gov', 'cdn.proj.org']) ok(bim.includes('https://' + h), 'BimCraft may reach ' + h);
-ok(!bim.includes('overpass-api.de'), 'BimCraft may not reach a CivilCraft-only host');
+ok(!bim.includes('hazards.fema.gov'), 'BimCraft may not reach a CivilCraft-only host');
 ok(!/\*|http:\/\/(?!cadcraft\.localhost|ipc\.localhost)/.test(bim), 'no wildcards and no plain http to the internet');
 const studio = hostsFor('studio');
 ok(Object.keys(HOSTS.apps).every((a) => hostsFor(a).every((h) => studio.includes(h))), 'Studio (the suite) carries every app\'s hosts');
 ok(Object.keys(strictHeaders('studio')).join() === 'Content-Security-Policy', 'one header, Content-Security-Policy');
+ok(/; base-uri 'self'$/.test(strictHeaders('bimcraft')['Content-Security-Policy']), "the header also pins base-uri to 'self' (FX.1063)");
 let threw = false; try { hostsFor('nosuchapp'); } catch { threw = true; }
 ok(threw, 'an app with no list stops the build instead of shipping no policy');
 const listed = new Set([...Object.keys(HOSTS.always), ...Object.values(HOSTS.apps).flatMap(Object.keys), ...Object.values(HOSTS.addons).flatMap(Object.keys)]);

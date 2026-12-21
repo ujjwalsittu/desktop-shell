@@ -505,7 +505,9 @@ mod tests {
         for no in ["/api/v1/men", "/api/v1/me/avatars", "/api/v1/live/relay/host", "/api/v1/live/rooms/../../admin",
             "/api/v1/library/items", "/api/v1/me/avatar%2f..", "/api/v1/connect/relay/verify", "/api/v1/connect/studio/", "/api/v1/connect/studio/other", "/oauth/token", "/api/v1/live/keys", "/api/v1/sync/x#y", "/api/v1/me/ x", "/api/v1/team/", "/api/v1/team/other", "/api/v1/team/comments/../x", "/api/v1/team/commentsx",
             "/api/v1/account/addonsx", "/api/v1/account/addons/other", "/api/v1/account/database", "/api/v1/prefsx", "/api/v1/prefs/other", "/api/v1/prefs#x", "/api/v1/setsx", "/api/v1/sets/other", "/api/v1/sets/../me", "/api/v1/prefs/../me", "/addons/package/own-ai-key", "/addons/package/own-ai-key/0.11.0/x",
-            "/addons/package/Own/0.11.0", "/addons/package/own-ai-key/v1.0.0", "/addons/package/../admin/0.11.0", "/addons/own-ai-key"] {
+            "/addons/package/Own/0.11.0", "/addons/package/own-ai-key/v1.0.0", "/addons/package/../admin/0.11.0", "/addons/own-ai-key",
+            // FX.1065: TakeoffCraft bid sending (emails bidders) and the Documents panel's cloud folders are never reachable from a page in any edition, Store included
+            "/api/v1/bids/status", "/api/v1/bids/packages", "/api/v1/bids/packages/x/invite", "/api/v1/bids/packages/x/sheets", "/api/v1/vault/folders", "/api/v1/vault/x/f/a.dwg", "/api/v1/vault/x/list?dir="] {
             assert!(!cloud_path_allowed(no), "{no}");
         }
     }

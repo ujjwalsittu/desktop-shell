@@ -23,14 +23,26 @@
       "epqs.nationalmap.gov": "USGS ground elevation (addons/site-usgs-elevation)",
       "overpass-api.de": "OpenStreetMap buildings (addons/site-osm-buildings)",
       "sdmdataaccess.sc.egov.usda.gov": "USDA soil at a point (addons/site-ssurgo-soil)",
-      "hazards.fema.gov": "FEMA flood zones (addons/site-fema-flood)"
+      "hazards.fema.gov": "FEMA flood zones (addons/site-fema-flood)",
+      "tile.openstreetmap.org": "the OpenStreetMap base layer (utilnet-ui.js, fetched by gis-map-ui.js)"
     },
     "detailcraft": {
       "earthquake.usgs.gov": "seismic loads (frame/seismic-asce7.js)"
     },
-    "partcraft": {}
+    "partcraft": {
+      "earthquake.usgs.gov": "seismic loads (frame/seismic-asce7.js)"
+    }
   },
   "addons": {
+    "site-osm-buildings": {
+      "overpass-api.de": "OpenStreetMap buildings, in every app that carries the add-on (addons/site-osm-buildings/lib/source.js)"
+    },
+    "site-fr-ban": {
+      "data.geopf.fr": "French address lookup, IGN Geoplateforme (addons/site-fr-ban/lib/source.js)"
+    },
+    "pointcloud": {
+      "cdn.proj.org": "datum shift grids (addons/pointcloud/app/crs.js)"
+    },
     "own-ai-key": {
       "api.anthropic.com": "the person's own AI key (addons/own-ai-key)",
       "api.openai.com": "the person's own AI key (addons/own-ai-key)"
@@ -43,6 +55,10 @@
     "github.com", "raw.githubusercontent.com", "grid.space", "wiki.bambulab.com", "www.iso.org", "www.asme.org", "www.din.de", "www.aisc.org",
     "www.steelforlifebluebook.co.uk", "www.tuspipe.com", "www.tenaris.com", "www.csiresources.org", "www.rics.org", "www.gobrick.com", "www.chronimo.de",
     "www.aseptconn.ch", "uniclass.thenbs.com", "tecarvepipes.com", "law.resource.org", "assets.alfalaval.com", "aaqs.org", "www.openfoam.com", "openfoam.org",
-    "code-aster.org", "apps.nationalmap.gov", "download.geofabrik.de", "spacedata.copernicus.eu", "s3-eu-west-1.amazonaws.com", "d347awuzx0kdse.cloudfront.net"
+    "code-aster.org", "apps.nationalmap.gov", "download.geofabrik.de", "spacedata.copernicus.eu", "s3-eu-west-1.amazonaws.com", "d347awuzx0kdse.cloudfront.net",
+    "git.yoctoproject.org", "a.storyblok.com", "www.licht.de", "www.folkestone-hythe.gov.uk", "www.energy.gov", "www.dehn-international.com",
+    "niasati.profile.semnan.ac.ir", "orbi.uliege.be", "community.ptc.com", "en.wikipedia.org", "www.engineeringtoolbox.com", "mechcodex.com",
+    "pipesizing.net", "unitedpipe.com", "hdpepipefactory.com", "saudipoly.com", "www.faa.gov", "www.fhwa.dot.gov", "www.surreycc.gov.uk",
+    "www.buckinghamshire.gov.uk", "dtrf.cerema.fr", "www.cerema.fr"
   ]
 }

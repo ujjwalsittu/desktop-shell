@@ -15,7 +15,7 @@ const BASE = ["'self'", 'cadcraft://localhost', 'http://cadcraft.localhost', 'ht
 
 /** Every host an app (or 'studio' = all eight) may reach: the always list, the app's own, the add-on lists. Sorted, no repeats. */
 export function hostsFor(slug, h = HOSTS) {
-  const apps = slug === 'studio' || slug === 'supercadcraft' ? Object.keys(h.apps) : [slug];
+  const apps = slug === 'studio' || slug === 'supercadstudio' || slug === 'supercadcraft' ? Object.keys(h.apps) : [slug];
   if (!apps.every((a) => Object.hasOwn(h.apps, a))) throw new Error('hosts.json has no list for ' + slug);
   const out = new Set(Object.keys(h.always));
   for (const a of apps) for (const k of Object.keys(h.apps[a])) out.add(k);
@@ -27,4 +27,6 @@ export function connectSrc(slug, h = HOSTS) {
   return 'connect-src ' + [...BASE, ...hostsFor(slug, h).map((x) => 'https://' + x)].join(' ');
 }
 
-export const strictHeaders = (slug, h = HOSTS) => ({ 'Content-Security-Policy': connectSrc(slug, h) });
+// FX.1063: base-uri 'self' as well (no app uses <base>, so an injected <base> cannot redirect relative links); script-src and object-src stay open on purpose
+// (inline module bootstraps and the PDF viewer would need a real Studio run to prove).
+export const strictHeaders = (slug, h = HOSTS) => ({ 'Content-Security-Policy': connectSrc(slug, h) + "; base-uri 'self'" });

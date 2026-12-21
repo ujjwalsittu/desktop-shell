@@ -65,7 +65,16 @@ pub fn mark_once(stage: &str) {
 }
 
 /// The two stages the page reports itself (0.10 PERF.18), through `cadcraftDesktop.startLog.mark`: nothing else a page sends is written.
-pub const PAGE_STAGES: [&str; 2] = ["app module running", "first drawing paint"];
+/// FX.982: the "drawing: <method>" stages say how the drawing app paints in that window (the graphics card, or the plain canvas and why), for support.
+pub const PAGE_STAGES: [&str; 7] = [
+    "app module running",
+    "first drawing paint",
+    "drawing: card",
+    "drawing: canvas",
+    "drawing: canvas-safe",
+    "drawing: canvas-software",
+    "drawing: canvas-failed",
+];
 
 /// A page-reported stage: only the two names above, only the first time, from the main window or an app window (`from` is the window's
 /// label, written as given: `main`, `app-cadcraft-2`). Returns whether it was written.
@@ -159,6 +168,11 @@ pub fn init(path: Option<PathBuf>) {
     l.path = Some(path);
 }
 
+/// FX.983: has the main (hub) window's first page finished loading? Until then the control server answers "hub is not listening" (retryable).
+pub fn is_loaded() -> bool {
+    LOADED.load(Ordering::SeqCst)
+}
+
 /// The main page finished loading: the start worked.
 pub fn page_loaded() {
     LOADED.store(true, Ordering::SeqCst);
@@ -228,6 +242,10 @@ mod tests {
         assert!(page_stage("app-cadcraft-1", "app module running"));
         assert!(!page_stage("app-cadcraft-1", "app module running"));
         assert!(page_stage("main", "first drawing paint"));
+        // FX.982: the drawing method is a named stage too, once per window; a made-up method is refused
+        assert!(page_stage("app-cadcraft-1", "drawing: canvas-safe"));
+        assert!(!page_stage("app-cadcraft-1", "drawing: canvas-safe"));
+        assert!(!page_stage("app-cadcraft-1", "drawing: my own words"));
         let s = summary();
         for k in ["windowBuiltMs", "firstRequestMs", "pageLoadedMs", "moduleRunningMs", "firstPaintMs", "totalMs", "windowWithinBudget", "usableWithinBudget"] {
             assert!(s.contains(&format!("\"{k}\":")), "{k} in {s}");
